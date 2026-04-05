@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام الحسابات الهندسية للتكييف والتبريد</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900">
+  <div class="min-h-screen">
+    <header class="bg-slate-900 text-white shadow">
+      <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col gap-1">
+        <h1 class="text-2xl font-bold">نظام الحسابات الهندسية للتكييف والتبريد</h1>
+        <p class="text-slate-300">إعداد مهندس محمد سلمان</p>
+      </div>
+    </header>
+    <main class="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <section class="lg:col-span-1 bg-white rounded-2xl shadow p-4">
+        <h2 class="text-xl font-bold mb-4">بيانات المشروع</h2>
+        <div class="space-y-3">
+          <input id="project_name" class="w-full border rounded-xl p-3" placeholder="اسم المشروع" />
+          <input id="city" class="w-full border rounded-xl p-3" placeholder="المدينة" value="الرياض" />
+          <input id="building_type" class="w-full border rounded-xl p-3" placeholder="نوع المبنى" value="مكتب إداري" />
+          <input id="hvac_system" class="w-full border rounded-xl p-3" placeholder="نظام التكييف" value="داكت سبليت" />
+          <input id="brand" class="w-full border rounded-xl p-3" placeholder="الماركة" value="Carrier" />
+          <input id="finish_level" class="w-full border rounded-xl p-3" placeholder="مستوى التشطيب" value="عادي" />
+          <input id="floor_position" class="w-full border rounded-xl p-3" placeholder="موضع الطابق" value="طابق وسط" />
+          <input id="operating_hours" type="number" class="w-full border rounded-xl p-3" placeholder="ساعات التشغيل" value="8" />
+          <input id="electricity_tariff" type="number" step="0.01" class="w-full border rounded-xl p-3" placeholder="سعر الكهرباء" value="0.18" />
+        </div>
+      </section>
+      <section class="lg:col-span-2 bg-white rounded-2xl shadow p-4">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-bold">المناطق / الغرف</h2>
+          <button onclick="addZone()" class="bg-slate-900 text-white px-4 py-2 rounded-xl">إضافة منطقة</button>
+        </div>
+        <div id="zones" class="space-y-4"></div>
+        <div class="mt-4 flex gap-2 flex-wrap">
+          <button onclick="calculateAll()" class="bg-emerald-600 text-white px-5 py-3 rounded-xl">احسب الآن</button>
+          <button onclick="saveLocal()" class="bg-blue-600 text-white px-5 py-3 rounded-xl">حفظ محلي</button>
+          <button onclick="loadLocal()" class="bg-amber-500 text-white px-5 py-3 rounded-xl">استرجاع</button>
+          <button onclick="window.print()" class="bg-slate-700 text-white px-5 py-3 rounded-xl">طباعة / PDF</button>
+        </div>
+      </section>
+      <section class="lg:col-span-3 bg-white rounded-2xl shadow p-4">
+        <h2 class="text-xl font-bold mb-4">النتائج</h2>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+          <div class="bg-slate-50 rounded-2xl p-4 border"><div class="text-sm text-slate-500">إجمالي الحمل W</div><div id="total_load" class="text-2xl font-bold">0</div></div>
+          <div class="bg-slate-50 rounded-2xl p-4 border"><div class="text-sm text-slate-500">إجمالي TR</div><div id="total_tr" class="text-2xl font-bold">0</div></div>
+          <div class="bg-slate-50 rounded-2xl p-4 border"><div class="text-sm text-slate-500">إجمالي Airflow CFM</div><div id="total_airflow" class="text-2xl font-bold">0</div></div>
+          <div class="bg-slate-50 rounded-2xl p-4 border"><div class="text-sm text-slate-500">تكلفة سنوية تقديرية SAR</div><div id="annual_cost" class="text-2xl font-bold">0</div></div>
+        </div>
+        <div class="overflow-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-100">
+                <th class="border p-2">المنطقة</th>
+                <th class="border p-2">Sensible</th>
+                <th class="border p-2">Latent</th>
+                <th class="border p-2">Total</th>
+                <th class="border p-2">Airflow CFM</th>
+                <th class="border p-2">TR</th>
+              </tr>
+            </thead>
+            <tbody id="results_body"></tbody>
+          </table>
+        </div>
+        <div class="mt-6 p-4 rounded-2xl bg-slate-50 border">
+          <h3 class="font-bold mb-2">مراجعة هندسية تلقائية</h3>
+          <div id="review" class="leading-8 text-sm"></div>
+        </div>
+        <div class="mt-6 text-center text-sm text-slate-500 border-t pt-4">
+          نظام الحسابات الهندسية للتكييف والتبريد | إعداد مهندس محمد سلمان
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <template id="zoneTemplate">
+    <div class="zone border rounded-2xl p-4 bg-slate-50">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold">منطقة</h3>
+        <button onclick="removeZone(this)" class="text-red-600">حذف</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input class="zone_name border rounded-xl p-3" placeholder="اسم المنطقة" />
+        <input class="usage_type border rounded-xl p-3" placeholder="نوع الاستخدام" value="مكتب" />
+        <input class="area border rounded-xl p-3" type="number" placeholder="المساحة م²" value="25" />
+        <input class="height border rounded-xl p-3" type="number" placeholder="الارتفاع م" value="3" />
+        <input class="people_count border rounded-xl p-3" type="number" placeholder="عدد الأشخاص" value="3" />
+        <input class="lighting_density border rounded-xl p-3" type="number" placeholder="Lighting W/m²" value="12" />
+        <input class="equipment_density border rounded-xl p-3" type="number" placeholder="Equipment W/m²" value="10" />
+        <input class="ventilation_lps border rounded-xl p-3" type="number" placeholder="Ventilation L/s" value="20" />
+        <input class="infiltration_ach border rounded-xl p-3" type="number" placeholder="Infiltration ACH" value="0.5" />
+        <input class="wall_area border rounded-xl p-3" type="number" placeholder="Wall Area m²" value="18" />
+        <input class="roof_area border rounded-xl p-3" type="number" placeholder="Roof Area m²" value="25" />
+        <input class="glass_area border rounded-xl p-3" type="number" placeholder="Glass Area m²" value="6" />
+      </div>
+    </div>
+  </template>
+
+  <script>
+    function addZone(data = {}) {
+      const tpl = document.getElementById('zoneTemplate');
+      const node = tpl.content.cloneNode(true);
+      document.getElementById('zones').appendChild(node);
+      const zone = document.querySelector('#zones').lastElementChild;
+      Object.entries(data).forEach(([k, v]) => {
+        const el = zone.querySelector('.' + k);
+        if (el) el.value = v;
+      });
+    }
+    function removeZone(btn) { btn.closest('.zone').remove(); }
+    function num(el, fallback = 0) {
+      const v = parseFloat(el.value);
+      return Number.isFinite(v) ? v : fallback;
+    }
+    function calculateZone(zoneEl) {
+      const area = num(zoneEl.querySelector('.area'));
+      const height = num(zoneEl.querySelector('.height'), 3);
+      const people = num(zoneEl.querySelector('.people_count'));
+      const lightingDensity = num(zoneEl.querySelector('.lighting_density'));
+      const equipmentDensity = num(zoneEl.querySelector('.equipment_density'));
+      const ventilationLps = num(zoneEl.querySelector('.ventilation_lps'));
+      const ach = num(zoneEl.querySelector('.infiltration_ach'));
+      const wallArea = num(zoneEl.querySelector('.wall_area'));
+      const roofArea = num(zoneEl.querySelector('.roof_area'));
+      const glassArea = num(zoneEl.querySelector('.glass_area'));
+
+      const deltaT = 19;
+      const volume = area * height;
+      const peopleSensible = people * 75;
+      const peopleLatent = people * 55;
+      const lighting = area * lightingDensity;
+      const equipment = area * equipmentDensity;
+      const wall = wallArea * 1.8 * deltaT;
+      const roof = roofArea * 1.2 * deltaT;
+      const glass = glassArea * 180;
+      const ventilation = 1.2 * 1006 * (ventilationLps / 1000) * deltaT;
+      const infiltration = 1.2 * 1006 * ((volume * ach) / 3600) * deltaT;
+      const sensible = peopleSensible + lighting + equipment + wall + roof + glass + ventilation + infiltration;
+      const latent = peopleLatent;
+      const total = sensible + latent;
+      const airflow = sensible / (1.2 * deltaT) * 2.118;
+      const tr = total / 3517;
+      return { name: zoneEl.querySelector('.zone_name').value || 'منطقة', sensible, latent, total, airflow, tr, glassArea, ventilationLps };
+    }
+    function calculateAll() {
+      const zoneEls = [...document.querySelectorAll('.zone')];
+      const results = zoneEls.map(calculateZone);
+      const body = document.getElementById('results_body');
+      body.innerHTML = '';
+      let totalLoad = 0, totalTR = 0, totalAirflow = 0, totalGlass = 0, totalVent = 0;
+      results.forEach(r => {
+        totalLoad += r.total; totalTR += r.tr; totalAirflow += r.airflow; totalGlass += r.glassArea; totalVent += r.ventilationLps;
+        body.innerHTML += `<tr><td class="border p-2">${r.name}</td><td class="border p-2">${r.sensible.toFixed(2)}</td><td class="border p-2">${r.latent.toFixed(2)}</td><td class="border p-2">${r.total.toFixed(2)}</td><td class="border p-2">${r.airflow.toFixed(2)}</td><td class="border p-2">${r.tr.toFixed(2)}</td></tr>`;
+      });
+      const hours = parseFloat(document.getElementById('operating_hours').value || '8');
+      const tariff = parseFloat(document.getElementById('electricity_tariff').value || '0.18');
+      const annualKwh = (totalLoad / 1000) * hours * 365 * 0.65;
+      const annualCost = annualKwh * tariff;
+      document.getElementById('total_load').textContent = totalLoad.toFixed(2);
+      document.getElementById('total_tr').textContent = totalTR.toFixed(2);
+      document.getElementById('total_airflow').textContent = totalAirflow.toFixed(2);
+      document.getElementById('annual_cost').textContent = annualCost.toFixed(2);
+      const review = [];
+      if (totalTR > 40) review.push('الحمل الكلي مرتفع نسبيًا ويستحسن مراجعة تقسيم المناطق واختيار النظام.');
+      if (totalGlass > 20) review.push('مساحة الزجاج كبيرة وقد تكون مساهمًا رئيسيًا في ارتفاع الحمل.');
+      if (totalVent > 100) review.push('التهوية الخارجية مؤثرة بشكل واضح ويجب التأكد من متطلبات الهواء النقي.');
+      if (!results.length) review.push('لم يتم إدخال أي مناطق بعد.');
+      if (!review.length) review.push('النتائج الأولية تبدو متوازنة مبدئيًا، مع الحاجة لمراجعة هندسية نهائية قبل الاعتماد الرسمي.');
+      review.push('هذا الإصدار أولي للتجربة الداخلية ويظهر باسم: إعداد مهندس محمد سلمان.');
+      document.getElementById('review').innerHTML = '<ul class="list-disc pr-5">' + review.map(x => `<li>${x}</li>`).join('') + '</ul>';
+    }
+    function saveLocal() {
+      const data = {
+        project: {
+          project_name: document.getElementById('project_name').value,
+          city: document.getElementById('city').value,
+          building_type: document.getElementById('building_type').value,
+          hvac_system: document.getElementById('hvac_system').value,
+          brand: document.getElementById('brand').value,
+          finish_level: document.getElementById('finish_level').value,
+          floor_position: document.getElementById('floor_position').value,
+          operating_hours: document.getElementById('operating_hours').value,
+          electricity_tariff: document.getElementById('electricity_tariff').value,
+        },
+        zones: [...document.querySelectorAll('.zone')].map(zone => ({
+          zone_name: zone.querySelector('.zone_name').value,
+          usage_type: zone.querySelector('.usage_type').value,
+          area: zone.querySelector('.area').value,
+          height: zone.querySelector('.height').value,
+          people_count: zone.querySelector('.people_count').value,
+          lighting_density: zone.querySelector('.lighting_density').value,
+          equipment_density: zone.querySelector('.equipment_density').value,
+          ventilation_lps: zone.querySelector('.ventilation_lps').value,
+          infiltration_ach: zone.querySelector('.infiltration_ach').value,
+          wall_area: zone.querySelector('.wall_area').value,
+          roof_area: zone.querySelector('.roof_area').value,
+          glass_area: zone.querySelector('.glass_area').value,
+        }))
+      };
+      localStorage.setItem('hvac_internal_app', JSON.stringify(data));
+      alert('تم الحفظ محليًا على الجهاز');
+    }
+    function loadLocal() {
+      const raw = localStorage.getItem('hvac_internal_app');
+      if (!raw) return alert('لا يوجد حفظ سابق');
+      const data = JSON.parse(raw);
+      Object.entries(data.project || {}).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (el) el.value = v;
+      });
+      document.getElementById('zones').innerHTML = '';
+      (data.zones || []).forEach(addZone);
+      calculateAll();
+    }
+    addZone();
+  </script>
+</body>
+</html>
